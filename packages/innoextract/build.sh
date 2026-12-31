@@ -1,0 +1,10 @@
+TERMUX_PKG_HOMEPAGE=https://github.com/crazy-max/innoextract
+TERMUX_PKG_DESCRIPTION="A tool to unpack installers created by Inno Setup"
+TERMUX_PKG_LICENSE="ZLIB"
+TERMUX_PKG_MAINTAINER="@termux"
+TERMUX_PKG_VERSION="1.14.0"
+TERMUX_PKG_SRCURL="https://github.com/crazy-max/innoextract/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz"
+TERMUX_PKG_SHA256=1d75a57ff94f50658e310c584789c1d9354fba61e2e0a7badf9581d6f5b43956
+TERMUX_PKG_AUTO_UPDATE=true
+TERMUX_PKG_DEPENDS="libc++, boost, liblzma, libiconv"
+TERMUX_PKG_BUILD_DEPENDS="boost-headers"

@@ -1,0 +1,9 @@
+--- a/Makefile.config.in
++++ b/Makefile.config.in
+@@ -301,5 +301,5 @@ OTHERINCLUDES	= -I@top_srcdir@
+ WAISINCLUDES	= -I@top_srcdir@/wais -I../ui
+ INCLUDES	= -I@top_srcdir@ -I@top_srcdir@/object 
+ 
+-LDFLAGS		= -L../object
++LDFLAGS		+= -L../object
+ SHELL		= /bin/sh

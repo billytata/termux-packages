@@ -1,0 +1,11 @@
+--- a/src/file.c
++++ b/src/file.c
+@@ -1071,7 +1071,7 @@ FILE * openfile(char *fname, int *rpid, int *rfd) {
+             (void) dup(pipefd[3]);       // connect to second pipe
+         }
+         (void) signal(SIGINT, SIG_DFL);  // reset
+-        execl("/bin/sh", "sh", "-c", efname, 0, (char *) NULL);
++        execl("@TERMUX_PREFIX@/bin/sh", "sh", "-c", efname, 0, (char *) NULL);
+         exit (-127);
+     } else {                             // else parent
+         *rpid = pid;

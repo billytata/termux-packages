@@ -1,0 +1,13 @@
+--- a/utils.c
++++ b/utils.c
+@@ -74,10 +74,6 @@ next_chunk:
+ /* Print mac-address translation from /etc/ethers if available */
+ char *ether_lookup(const struct ether_addr *ea)
+ {
+-    static char hostname[BUFSIZ];
+-
+-    if (ether_ntohost(hostname, ea) == 0)
+-        return hostname;
+     return ether_addr(ea);
+ }
+ 

@@ -1,0 +1,300 @@
+Fixes globbing when a parent directory is searchable (X_OK) but not readable
+(R_OK), such as / or /data on Android.
+
+With NO_CASE_GLOB and without CASE_PATHS, zsh does not mark literal path
+components as PAT_PURES, so scanner() tries to opendir() each parent
+directory.  When a parent directory is unreadable, store the literal
+component name in struct complist and fall back to probing it directly
+instead of returning no matches.
+
+Fixes https://github.com/termux/termux-packages/issues/1894
+Fixes https://github.com/termux/termux-packages/issues/17485
+
+--- a/Src/glob.c
++++ b/Src/glob.c
+@@ -252,6 +252,8 @@
+ struct complist {
+     Complist next;
+     Patprog pat;
++    char *raw;		/* literal segment if no glob tokens */
++    int rawlen;
+     int closure;		/* 1 if this is a (foo/)# */
+     int follow; 		/* 1 to go thru symlinks */
+ };
+@@ -580,100 +582,149 @@
+     } else {
+ 	/* Do pattern matching on current path section. */
+ 	char *fn = pathbuf[pathbufcwd] ? unmeta(pathbuf + pathbufcwd) : ".";
+-	int dirs = !!q->next;
+-	DIR *lock = opendir(fn);
+ 	char *subdirs = NULL;
+ 	int subdirlen = 0;
+ 
+-	if (lock == NULL)
++	/* First check for search permission. */
++	if (access(fn, X_OK) != 0)
+ 	    return;
+-	while ((fn = zreaddir(lock, 1)) && !errflag) {
+-	    /* prefix and suffix are zle trickery */
+-	    if (!dirs && !colonmod &&
+-		((glob_pre && !strpfx(glob_pre, fn))
+-		 || (glob_suf && !strsfx(glob_suf, fn))))
+-		continue;
+-	    errsfound = errssofar;
+-	    if (pattry(p, fn)) {
+-		/* if this name matches the pattern... */
+-		if (pbcwdsav == pathbufcwd &&
+-		    strlen(fn) + pathpos - pathbufcwd >= PATH_MAX) {
+-		    int err;
+-
+-		    DPUTS(pathpos == pathbufcwd,
+-			  "BUG: filename longer than PATH_MAX");
+-		    err = lchdir(unmeta(pathbuf + pathbufcwd), &ds, 0);
+-		    if (err == -1)
+-			break;
+-		    if (err) {
+-			zerr("current directory lost during glob");
+-			break;
++
++	/* Then, if we have read permission, try to open the directory. */
++	if (access(fn, R_OK) == 0) {
++	    int dirs = !!q->next;
++	    DIR *lock = opendir(fn);
++
++	    if (lock == NULL)
++		return;
++	    while ((fn = zreaddir(lock, 1)) && !errflag) {
++		/* prefix and suffix are zle trickery */
++		if (!dirs && !colonmod &&
++		    ((glob_pre && !strpfx(glob_pre, fn))
++		     || (glob_suf && !strsfx(glob_suf, fn))))
++		    continue;
++		errsfound = errssofar;
++		if (pattry(p, fn)) {
++		    /* if this name matches the pattern... */
++		    if (pbcwdsav == pathbufcwd &&
++			strlen(fn) + pathpos - pathbufcwd >= PATH_MAX) {
++			int err;
++
++			DPUTS(pathpos == pathbufcwd,
++			      "BUG: filename longer than PATH_MAX");
++			err = lchdir(unmeta(pathbuf + pathbufcwd), &ds, 0);
++			if (err == -1)
++			    break;
++			if (err) {
++			    zerr("current directory lost during glob");
++			    break;
++			}
++			pathbufcwd = pathpos;
+ 		    }
+-		    pathbufcwd = pathpos;
+-		}
+-		if (dirs) {
+-		    int l;
++		    if (dirs) {
++			int l;
+ 
+-		    /*
+-		     * If not the last component in the path:
+-		     *
+-		     * If we made an approximation in the new path segment,
+-		     * then it is possible we made too many errors.  For
+-		     * example, (ab)#(cb)# will match the directory abcb
+-		     * with one error if allowed to, even though it can
+-		     * match with none.  This will stop later parts of the
+-		     * path matching, so we need to check by reducing the
+-		     * maximum number of errors and seeing if the directory
+-		     * still matches.  Luckily, this is not a terribly
+-		     * common case, since complex patterns typically occur
+-		     * in the last part of the path which is not affected
+-		     * by this problem.
+-		     */
+-		    if (errsfound > errssofar) {
+-			forceerrs = errsfound - 1;
+-			while (forceerrs >= errssofar) {
+-			    errsfound = errssofar;
+-			    if (!pattry(p, fn))
+-				break;
++			/*
++			 * If not the last component in the path:
++			 *
++			 * If we made an approximation in the new path segment,
++			 * then it is possible we made too many errors.  For
++			 * example, (ab)#(cb)# will match the directory abcb
++			 * with one error if allowed to, even though it can
++			 * match with none.  This will stop later parts of the
++			 * path matching, so we need to check by reducing the
++			 * maximum number of errors and seeing if the directory
++			 * still matches.  Luckily, this is not a terribly
++			 * common case, since complex patterns typically occur
++			 * in the last part of the path which is not affected
++			 * by this problem.
++			 */
++			if (errsfound > errssofar) {
+ 			    forceerrs = errsfound - 1;
++			    while (forceerrs >= errssofar) {
++				errsfound = errssofar;
++				if (!pattry(p, fn))
++				    break;
++				forceerrs = errsfound - 1;
++			    }
++			    errsfound = forceerrs + 1;
++			    forceerrs = -1;
+ 			}
+-			errsfound = forceerrs + 1;
+-			forceerrs = -1;
+-		    }
+-		    if (closure) {
+-			/* if matching multiple directories */
+-			struct stat buf;
+-
+-			if (statfullpath(fn, &buf, !q->follow)) {
+-			    if (errno != ENOENT && errno != EINTR &&
+-				errno != ENOTDIR && !errflag) {
+-				zwarn("%e: %s", errno, fn);
++			if (closure) {
++			    /* if matching multiple directories */
++			    struct stat buf;
++
++			    if (statfullpath(fn, &buf, !q->follow)) {
++				if (errno != ENOENT && errno != EINTR &&
++				    errno != ENOTDIR && !errflag) {
++				    zwarn("%e: %s", errno, fn);
++				}
++				continue;
+ 			    }
+-			    continue;
++			    if (!S_ISDIR(buf.st_mode))
++				continue;
++			}
++			l = strlen(fn) + 1;
++			subdirs = hrealloc(subdirs, subdirlen, subdirlen + l
++					   + sizeof(int));
++			strcpy(subdirs + subdirlen, fn);
++			subdirlen += l;
++			/* store the count of errors made so far, too */
++			memcpy(subdirs + subdirlen, (char *)&errsfound,
++			       sizeof(int));
++			subdirlen += sizeof(int);
++		    } else {
++			/* if the last filename component, just add it */
++			insert(fn, 1);
++			if (shortcircuit && shortcircuit == matchct) {
++			    closedir(lock);
++			    return;
+ 			}
+-			if (!S_ISDIR(buf.st_mode))
+-			    continue;
+ 		    }
+-		    l = strlen(fn) + 1;
+-		    subdirs = hrealloc(subdirs, subdirlen, subdirlen + l
+-				       + sizeof(int));
+-		    strcpy(subdirs + subdirlen, fn);
+-		    subdirlen += l;
+-		    /* store the count of errors made so far, too */
+-		    memcpy(subdirs + subdirlen, (char *)&errsfound,
+-			   sizeof(int));
+-		    subdirlen += sizeof(int);
+-		} else {
+-		    /* if the last filename component, just add it */
+-		    insert(fn, 1);
+-		    if (shortcircuit && shortcircuit == matchct) {
+-			closedir(lock);
+-			return;
++		}
++	    }
++	    closedir(lock);
++	} else if (q->raw) {
++	    /*
++	     * Directory is searchable (X_OK) but not readable (R_OK), such as
++	     * / or /data on Android.  With NO_CASE_GLOB and no CASE_PATHS,
++	     * literal path components are not marked PAT_PURES, so probe the
++	     * literal component name directly instead of returning no matches.
++	     */
++	    char *str = q->raw;
++	    int l = q->rawlen;
++
++	    if (l + !l + pathpos - pathbufcwd >= PATH_MAX) {
++		int err;
++
++		if (l >= PATH_MAX)
++		    return;
++		err = lchdir(unmeta(pathbuf + pathbufcwd), &ds, 0);
++		if (err == -1)
++		    return;
++		if (err) {
++		    zerr("current directory lost during glob");
++		    return;
++		}
++		pathbufcwd = pathpos;
++	    }
++	    if (q->next) {
++		int oppos = pathpos;
++
++		if (!errflag) {
++		    addpath(str, l);
++		    if (!closure || !statfullpath("", NULL, 1)) {
++			scanner((q->closure) ? q : q->next, shortcircuit);
++			if (shortcircuit && shortcircuit == matchct)
++			    return;
+ 		    }
++		    pathbuf[pathpos = oppos] = '\0';
+ 		}
++	    } else {
++		insert(str, 0);
++		if (shortcircuit && shortcircuit == matchct)
++		    return;
+ 	    }
+ 	}
+-	closedir(lock);
+ 	if (subdirs) {
+ 	    int oppos = pathpos;
+ 
+@@ -736,6 +787,8 @@
+ 		return NULL;
+ 	    }
+ 	    l1->pat = patcompile(NULL, compflags | PAT_ANY, NULL);
++	    l1->raw = NULL;
++	    l1->rawlen = 0;
+ 	    l1->closure = 1;		/* ...zero or more times. */
+ 	    l1->follow = follow;
+ 	    return l1;
+@@ -759,6 +812,8 @@
+ 	    }
+ 	    l1 = (Complist) zhalloc(sizeof *l1);
+ 	    l1->pat = p1;
++	    l1->raw = NULL;
++	    l1->rawlen = 0;
+ 	    /* special case (/)# to avoid infinite recursion */
+ 	    l1->closure = (*((char *)p1 + p1->startoff)) ? 1 + pdflag : 0;
+ 	    l1->follow = 0;
+@@ -767,6 +822,7 @@
+ 	}
+     } else {
+ 	/* parse single path component */
++	char *rawstart = instr;
+ 	if (!(p1 = patcompile(instr, compflags|PAT_FILET, &instr)))
+ 	    return NULL;
+ 	/* then do the remaining path components */
+@@ -775,7 +831,21 @@
+ 
+ 	    l1 = (Complist) zhalloc(sizeof *l1);
+ 	    l1->pat = p1;
++	    l1->raw = NULL;
++	    l1->rawlen = 0;
+ 	    l1->closure = 0;
++	    if (!(p1->flags & PAT_PURES)) {
++		char *s = rawstart, *e;
++
++		if (*s == Nularg)
++		    s++;
++		for (e = s; e < instr && !itok(*e); e++)
++		    ;
++		if (e == instr && e > s) {
++		    l1->rawlen = e - s;
++		    l1->raw = dupstrpfx(s, l1->rawlen);
++		}
++	    }
+ 	    l1->next = ef ? parsecomplist(instr+1) : NULL;
+ 	    return (ef && !l1->next) ? NULL : l1;
+ 	}

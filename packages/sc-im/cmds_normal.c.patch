@@ -1,0 +1,23 @@
+--- a/src/cmds/cmds_normal.c
++++ b/src/cmds/cmds_normal.c
+@@ -90,6 +90,11 @@ extern char ori_insert_edit_submode;
+  * \param[in] buf
+  * \return none
+  */
++#ifdef USELOCALE
++#include <locale.h>
++#include <langinfo.h>
++#endif
++
+ void do_normalmode(struct block * buf) {
+     struct roman * roman = session->cur_doc;
+     struct sheet * sh = roman->cur_sh;
+@@ -225,8 +230,6 @@ void do_normalmode(struct block * buf) {
+         case ctl('d'):                      // set date format using current locate D_FMT format
+             {
+         #ifdef USELOCALE
+-            #include <locale.h>
+-            #include <langinfo.h>
+             char * loc = NULL;
+             char * f = NULL;
+             loc = setlocale(LC_TIME, "");

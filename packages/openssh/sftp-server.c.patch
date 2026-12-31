@@ -1,0 +1,36 @@
+--- a/sftp-server.c
++++ b/sftp-server.c
+@@ -1369,7 +1369,9 @@ process_rename(uint32_t id)
+ 	if (lstat(oldpath, &sb) == -1)
+ 		status = errno_to_portable(errno);
+ 	else if (S_ISREG(sb.st_mode)) {
++#ifndef __ANDROID__
+ 		/* Race-free rename of regular files */
++		/* Do not try this for Android which does not support links */
+ 		if (link(oldpath, newpath) == -1) {
+ 			if (errno == EOPNOTSUPP || errno == ENOSYS
+ #ifdef EXDEV
+@@ -1379,6 +1381,7 @@ process_rename(uint32_t id)
+ 			    || errno == LINK_OPNOTSUPP_ERRNO
+ #endif
+ 			    ) {
++#endif
+ 				struct stat st;
+ 
+ 				/*
+@@ -1392,6 +1395,7 @@ process_rename(uint32_t id)
+ 					else
+ 						status = SSH2_FX_OK;
+ 				}
++#ifndef __ANDROID__
+ 			} else {
+ 				status = errno_to_portable(errno);
+ 			}
+@@ -1401,6 +1405,7 @@ process_rename(uint32_t id)
+ 			unlink(newpath);
+ 		} else
+ 			status = SSH2_FX_OK;
++#endif
+ 	} else if (stat(newpath, &sb) == -1) {
+ 		if (rename(oldpath, newpath) == -1)
+ 			status = errno_to_portable(errno);

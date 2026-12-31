@@ -1,0 +1,20 @@
+--- a/converter/other/pstopnm.c
++++ b/converter/other/pstopnm.c
+@@ -895,13 +895,13 @@ execGhostscript(int               const inputPipeFd,
+                    "'%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s'",
+                    ghostscriptProg, arg0,
+                    deviceopt, outfileopt, gopt, ropt, textalphabitsopt,
+-                   "-q", "-dNOPAUSE",
+-                   "-dSAFER", "-");
++                   "-q", "-dNOPAUSE", 
++                   "-dPARANOIDSAFER", "-");
+     }
+ 
+     execl(ghostscriptProg, arg0, deviceopt, outfileopt, gopt, ropt, 
+-	  textalphabitsopt, "-q", "-dNOPAUSE", "-dSAFER", "-", NULL);
+-
++         textalphabitsopt, "-q", "-dNOPAUSE", "-dPARANOIDSAFER", "-", NULL);
++    
+     pm_error("execl() of Ghostscript ('%s') failed, errno=%d (%s)",
+              ghostscriptProg, errno, strerror(errno));
+ }

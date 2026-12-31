@@ -1,0 +1,12 @@
+--- a/sshd.8
++++ b/sshd.8
+@@ -1041,8 +1041,7 @@ This file should be writable only by root, and should be world-readable.
+ directory used by
+ .Nm
+ during privilege separation in the pre-authentication phase.
+-The directory should not contain any files and must be owned by root
+-and not group or world-writable.
++The directory should not contain any files.
+ .Pp
+ .It Pa /var/run/sshd.pid
+ Contains the process ID of the

@@ -1,0 +1,24 @@
+--- a/src/lrz.c
++++ b/src/lrz.c
+@@ -265,7 +265,9 @@ main(int argc, char *argv[])
+ 
+ 	openlog(lrzsz_progname,LOG_PID,SYSLOG_FACILITY);
+ 
++#ifndef __ANDROID__
+ 	setlocale (LC_ALL, "");
++#endif
+         setlocale (LC_TIME, "C"); /* do not translate just the timestamp of a syslog message. uh. */
+ 	bindtextdomain (PACKAGE, LOCALEDIR);
+ 	textdomain (PACKAGE);
+--- a/src/lsz.c
++++ b/src/lsz.c
+@@ -328,7 +328,9 @@ main(int argc, char **argv)
+ 
+ 	openlog(lrzsz_progname,LOG_PID,SYSLOG_FACILITY);
+ 
++#ifndef __ANDROID__
+ 	setlocale (LC_ALL, "");
++#endif
+ 	setlocale (LC_TIME, "C"); /* do not translate just the timestamp of a syslog message. uh. */
+ 	bindtextdomain (PACKAGE, LOCALEDIR);
+ 	textdomain (PACKAGE);

@@ -1,0 +1,29 @@
+--- a/gopher/gopher.c
++++ b/gopher/gopher.c
+@@ -1151,7 +1151,7 @@ showbackground(GopherObj *ZeGopher, const char *view, const char *command)
+      boolean ok;
+ 
+      if (*command != '|') {
+-	  f = FIOmktemp("/tmp", &tmpname);
++	  f = FIOmktemp("@TERMUX_PREFIX@/tmp", &tmpname);
+ 	  if (f == NULL) {
+ 	       CursesErrorMsg("Couldn't make a temporary file");
+ 	       return;
+@@ -1269,7 +1269,7 @@ showfile(GopherObj *ZeGopher)
+ #ifdef VMS
+ 	       tmpfilename = tempnam(NULL,NULL);
+ #else /* !VMS */
+-	       tmpfile = FIOmktemp("/tmp", &tmpfilename);
++	       tmpfile = FIOmktemp("@TERMUX_PREFIX@/tmp", &tmpfilename);
+ #endif /* VMS */
+ 
+ #if defined(VMS)  && defined(VMSRecords)
+@@ -3126,7 +3126,7 @@ describe_gopher(const char *banner, GopherStruct *ZeGopher, FILE *gripefile)
+ #ifdef VMS
+ 	  tmpfile = FIOmktemp(NULL, &tmpfilename);
+ #else  /* ! VMS */
+-	  tmpfile = FIOmktemp("/tmp", &tmpfilename);
++	  tmpfile = FIOmktemp("@TERMUX_PREFIX@/tmp", &tmpfilename);
+ #endif /* VMS */
+ 	  if (tmpfile == NULL) {
+ 	       CursesErrorMsg("Couldn't make a temporary file");

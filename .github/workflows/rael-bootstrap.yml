@@ -1,0 +1,36 @@
+name: Generate RAEL bootstrap archives (com.rael.dev)
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v7
+
+      - name: Build package-builder Docker image
+        run: |
+          docker build --tag termux/package-builder:latest scripts/
+
+      - name: Generate RAEL bootstrap archive (aarch64)
+        env:
+          TERMUX_APP__PACKAGE_NAME: com.rael.dev
+          TERMUX_BOOTSTRAP_MINIMAL: "true"
+        run: |
+          ./scripts/run-docker.sh ./scripts/generate-rael-bootstrap.sh
+
+      - name: Store artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: rael-bootstrap-aarch64-${{ github.sha }}
+          path: "bootstrap-*.zip"

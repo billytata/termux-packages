@@ -1,0 +1,12 @@
+--- a/loginrec.c
++++ b/loginrec.c
+@@ -419,6 +419,9 @@ login_set_addr(struct logininfo *li, const struct sockaddr *sa,
+ int
+ login_write(struct logininfo *li)
+ {
++#ifdef __ANDROID__
++	return 1;
++#endif
+ #ifndef HAVE_CYGWIN
+ 	if (geteuid() != 0) {
+ 		logit("Attempt to write login records by non-root user (aborting)");

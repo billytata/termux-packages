@@ -1,0 +1,22 @@
+--- a/src/interp.c
++++ b/src/interp.c
+@@ -1649,6 +1649,10 @@ void let(struct roman * roman, struct sheet * sh, struct ent * v, struct enode *
+     return;
+ }
+ 
++#ifdef USELOCALE
++#include <locale.h>
++#include <langinfo.h>
++#endif
+ 
+ /**
+  * \brief slet()
+@@ -1723,8 +1727,6 @@ void slet(struct roman * roman, struct sheet * sh, struct ent * v, struct enode
+             // reconvert numeric value based on locale's D_FMT format instead of current format
+             char * f = &v->format[1];
+             #ifdef USELOCALE
+-            #include <locale.h>
+-            #include <langinfo.h>
+             char * loc = NULL;
+             f = NULL;
+             loc = setlocale(LC_TIME, "");

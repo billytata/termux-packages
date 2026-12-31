@@ -1,0 +1,10 @@
+TERMUX_PKG_HOMEPAGE=https://github.com/mtrojnar/osslsigncode
+TERMUX_PKG_DESCRIPTION="OpenSSL based Authenticode signing for PE/MSI/Java CAB files"
+TERMUX_PKG_LICENSE="GPL-3.0-or-later"
+TERMUX_PKG_LICENSE_FILE="COPYING.txt, LICENSE.txt"
+TERMUX_PKG_MAINTAINER="@termux"
+TERMUX_PKG_VERSION="2.17"
+TERMUX_PKG_SRCURL="https://github.com/mtrojnar/osslsigncode/archive/refs/tags/${TERMUX_PKG_VERSION}.tar.gz"
+TERMUX_PKG_SHA256=f7cac329d3bf1330ddc47f4ecea1ba5179757b5cf86663f4d27cd0d9253c1fcf
+TERMUX_PKG_DEPENDS="libcurl, openssl, zlib"
+TERMUX_PKG_AUTO_UPDATE=true

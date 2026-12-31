@@ -1,0 +1,11 @@
+--- a/src/actions/plot.c
++++ b/src/actions/plot.c
+@@ -108,7 +108,7 @@ int plotedit(wchar_t * s) {
+ int plot(char * s, int r, int c, int rf, int cf) {
+ #ifdef GNUPLOT
+     // create tmp file
+-    char datafile[] = "/tmp/sc-im-plotdataXXXXXX";
++    char datafile[] = "@TERMUX_PREFIX@/tmp/sc-im-plotdataXXXXXX";
+     int fd = mkstemp(datafile);
+     if (fd == -1) {
+         sc_error("Error while creating temp file for plot");

@@ -1,0 +1,10 @@
+--- a/iw_nl80211.h
++++ b/iw_nl80211.h
+@@ -4,6 +4,7 @@
+  */
+ #include <stdbool.h>
+ #include <time.h>
++#include <net/ethernet.h>
+ #include <netinet/ether.h>
+ 
+ #include <netlink/netlink.h>

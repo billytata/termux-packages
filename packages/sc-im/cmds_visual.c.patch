@@ -1,0 +1,22 @@
+--- a/src/cmds/cmds_visual.c
++++ b/src/cmds/cmds_visual.c
+@@ -146,6 +146,10 @@ void exit_visualmode() {
+  * \return none
+  */
+ 
++#ifdef USELOCALE
++#include <locale.h>
++#include <langinfo.h>
++#endif
+ void do_visualmode(struct block * buf) {
+     struct roman * roman = session->cur_doc;
+     struct sheet * sh = roman->cur_sh;
+@@ -429,8 +433,6 @@ void do_visualmode(struct block * buf) {
+     // datefmt with locale D_FMT format
+     } else if (buf->value == ctl('d')) {
+         #ifdef USELOCALE
+-            #include <locale.h>
+-            #include <langinfo.h>
+             char * loc = NULL;
+             char * f = NULL;
+             loc = setlocale(LC_TIME, "");

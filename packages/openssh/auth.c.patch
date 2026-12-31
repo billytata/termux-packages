@@ -1,0 +1,15 @@
+--- a/auth.c
++++ b/auth.c
+@@ -473,7 +473,12 @@ getpwnamallow(struct ssh *ssh, const char *user)
+ 	struct connection_info *ci;
+ 	u_int i;
+ 
++#ifdef __ANDROID__
++	/* Effectively a single-user system, use current user no matter supplied user */
++	if ((pw = getpwuid(getuid())) != NULL)
++#else
+ 	if ((pw = getpwnam(user)) != NULL)
++#endif
+ 		pw = pwcopy(pw);
+ 
+ 	ci = server_get_connection_info(ssh, 1, options.use_dns);

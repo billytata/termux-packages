@@ -1,0 +1,11 @@
+--- a/numpy/_core/tests/test_mem_policy.py
++++ b/numpy/_core/tests/test_mem_policy.py
+@@ -21,6 +21,8 @@ def get_module(tmp_path):
+     """
+     if sys.platform.startswith('cygwin'):
+         pytest.skip('link fails on cygwin')
++    if os.path.exists("/system/bin/app_process"):
++        pytest.skip('link fails on Android')
+     if not HAS_SUBPROCESSES:
+         pytest.skip("Can't build module on platform without subprocesses")
+     if IS_EDITABLE:
